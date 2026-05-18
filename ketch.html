@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Ketch</title>
+<title>Rankle League</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{min-height:100%;background:#fff;color:#111;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;-webkit-tap-highlight-color:transparent}
@@ -93,7 +93,7 @@ html,body{min-height:100%;background:#fff;color:#111;font-family:-apple-system,B
 
 <div class="screen" id="screen-main">
   <div class="top-bar">
-    <span class="game-title">Ketch</span>
+    <span class="game-title">Rankle League</span>
     <div class="top-btns">
       <button class="panel-btn" onclick="openPanel('panel-info')">info</button>
       <button class="panel-btn" onclick="openPanel('panel-teams')">teams</button>
@@ -118,12 +118,12 @@ html,body{min-height:100%;background:#fff;color:#111;font-family:-apple-system,B
     <div class="panel-title">how to play <button class="close-btn" onclick="closePanel('panel-info')">×</button></div>
     <div class="info-section">
       <div class="info-section-title">the race</div>
-      <p class="info-para">Five competitors race across four stages. In each stage, a competitor can catch the one directly ahead — bumping them down and taking their place for the next stage.</p>
+      <p class="info-para">Five crews race across four stages. In each stage, a competitor can catch the one directly ahead — bumping them down and taking their place for the next stage.</p>
       <p class="info-para">Competitors have four attributes — Power, Agility, Stamina and Tactics — which determine how well they perform in each race type. Check <em>race hints</em> to see which attributes matter most in each stage.</p>
     </div>
     <div class="info-section">
       <div class="info-section-title">your prediction</div>
-      <p class="info-para">Tap a dot on the bump chart to select a competitor. Then tap ▲ above their dot to predict they bump up, or ▼ below to predict they get bumped down. Tap × to remove a prediction.</p>
+      <p class="info-para">Tap a dot on the bump chart to select a crew. Then tap ▲ above their dot to predict they bump up, or ▼ below to predict they get bumped down. Tap × to remove a prediction.</p>
       <p class="info-para">Races lock in consecutively from Race 1 — so Race 2 can only lock once Race 1 is correct. You have four attempts to predict all four races perfectly.</p>
     </div>
     <div class="info-section">
@@ -161,7 +161,8 @@ html,body{min-height:100%;background:#fff;color:#111;font-family:-apple-system,B
 
 <!-- final screen -->
 <div class="screen hidden" id="screen-final">
-  <div class="game-title" style="margin-bottom:2px">Ketch</div>
+  <div class="game-title" style="margin-bottom:2px">Rankle League</div>
+  <div style="font-size:11px;color:#bbb;margin-bottom:2px" id="final-date-line"></div>
   <div style="font-size:13px;color:#666;margin-bottom:12px" id="final-score-line"></div>
   <div class="answer-label">the correct chart</div>
   <div class="chart-wrap" id="answer-chart-wrap">
@@ -171,30 +172,26 @@ html,body{min-height:100%;background:#fff;color:#111;font-family:-apple-system,B
   <div id="final-body"></div>
   <button class="btn" style="margin-top:10px;padding:10px 20px;font-size:14px" id="copy-btn" onclick="copyShare()">copy result</button>
   <div class="divider"></div>
-  <button class="btn btn-primary" onclick="newGame()">new puzzle →</button>
+  <button class="btn btn-primary" onclick="newGame()">come back tomorrow for the next puzzle →</button>
 </div>
 
 <script>
 const NAME_POOL=[
-  "Nevis","Drakon","Sorcha","Albex","Veyra","Tàmhas",
-  "Zola","Kofi","Strata","Obasi",
-  "Yara","Tendo","Amina",
-  "Seren","Lomara","Saga",
-  "Lev","Maren","Petra",
-  "Ren","Arya","Nitrox","Quantis",
-  "Zypher","Idris","Cyrus",
-  "Caledon","Vela","Cruz","Luma"
+  "Magdal","Sidnor","Fitzel","Hombor","Downel","Trinint",
+  "Pembry","Brasen","Allerd","Cheron","Crowns",
+  "Aldwyn","Pembar","Grayne","Halber","Christs",
+  "Emlyn","Drexel","Garron","Hawke","Loxley","Merrick",
 ];
-const COLORS=["#E24B4A","#378ADD","#9B59B6","#F39C12","#1D9E75"];
+const COLORS=["#6F8F7B","#6E1F2A","#C8A24A","#0B1F3A","#D97B66"];
 const RACE_TYPES=[
-  {label:"The Dash",      desc:"Explosive short-course blast — power and agility separate the field early.",         w:{pow:0.40,agi:0.40,sta:0.10,tac:0.10}},
-  {label:"The Long Haul", desc:"A long grinding test — those without stamina will fade in the final stretch.",       w:{pow:0.20,agi:0.10,sta:0.60,tac:0.10}},
-  {label:"Winder Trail",  desc:"A long, twisty course — agility and tactics are everything here.",                   w:{pow:0.10,agi:0.20,sta:0.30,tac:0.40}},
-  {label:"Rough Gorge",   desc:"Harsh, unforgiving terrain — power and stamina hold position.",                      w:{pow:0.45,agi:0.05,sta:0.40,tac:0.10}},
-  {label:"Multi-trail",   desc:"Many options, choice is key — tactics and stamina decide it.",                       w:{pow:0.10,agi:0.10,sta:0.30,tac:0.50}},
-  {label:"Night Flight",  desc:"Low visibility and high pressure — agility and night navigation come to the fore.",  w:{pow:0.10,agi:0.20,sta:0.20,tac:0.50}},
-  {label:"The Climb",     desc:"Punishing elevation — power and stamina are the great levellers.",                   w:{pow:0.40,agi:0.10,sta:0.45,tac:0.05}},
-  {label:"Jungle Gym",    desc:"Climbs, jumps, predicting next steps — tactics and agility reward the smart mover.",w:{pow:0.10,agi:0.35,sta:0.15,tac:0.40}}
+ {label:"To First Post",  desc:"Explosive short-course blast — power and starting agility separate the field early.",         w:{pow:0.40,agi:0.40,sta:0.10,tac:0.10}},
+  {label:"The Long Reach", desc:"A long grinding test — those without stamina will fade in the final stretch.",       w:{pow:0.20,agi:0.10,sta:0.60,tac:0.10}},
+  {label:"Running the Gut",  desc:"A long, twisty course — crew responsiveness and tactics are everything here.",                   w:{pow:0.10,agi:0.20,sta:0.30,tac:0.40}},
+  {label:"Bad Weather Row",   desc:"Harsh, unforgiving conditions — power and stamina hold position.",                      w:{pow:0.45,agi:0.05,sta:0.40,tac:0.10}},
+  {label:"Overbump Quest",   desc:"Many options, choice is key — tactics and stamina decide it.",                       w:{pow:0.10,agi:0.10,sta:0.30,tac:0.50}},
+  {label:"Foggy Fight",  desc:"Low visibility and high pressure — responsiveness and night navigation come to the fore.",  w:{pow:0.10,agi:0.20,sta:0.20,tac:0.50}},
+  {label:"Headwind",     desc:"Punishing conditions — power and stamina are the great levellers.",                   w:{pow:0.40,agi:0.10,sta:0.45,tac:0.05}},
+  {label:"Battle through Grassy",    desc:"Adversion, quick manouvres — tactics and agility reward the smart steerer.",w:{pow:0.10,agi:0.35,sta:0.15,tac:0.40}}
 ];
 const STAT_KEYS=['pow','agi','sta','tac'];
 const STAT_LABELS={pow:'Power',agi:'Agility',sta:'Stamina',tac:'Tactics'};
@@ -205,32 +202,96 @@ const STAT_ICONS={
   tac:'<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1" fill="none"/><circle cx="6" cy="6" r="3" stroke="currentColor" stroke-width="1" fill="none"/><circle cx="6" cy="6" r="1.5" fill="currentColor"/></svg>'
 };
 
-function rnd(a,b){return Math.floor(Math.random()*(b-a+1))+a}
-function pick(arr){return arr[Math.floor(Math.random()*arr.length)]}
+// ── DAILY SEED ───────────────────────────────────────────────
+// Seed based on today's date so everyone gets the same puzzle
+// and refresh doesn't change it
+function getDailySeed(){
+  const now=new Date();
+  const y=now.getFullYear(),m=now.getMonth()+1,d=now.getDate();
+  return y*10000+m*100+d;
+}
+
+// Mulberry32 — fast seedable PRNG
+function makePRNG(seed){
+  let s=seed>>>0;
+  return function(){
+    s+=0x6D2B79F5;
+    let t=Math.imul(s^s>>>15,1|s);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return ((t^t>>>14)>>>0)/4294967296;
+  };
+}
+
+let _rand; // seeded random function — set once per day
+
+function initDailyRNG(){
+  _rand=makePRNG(getDailySeed());
+}
+
+function rnd(a,b){return Math.floor(_rand()*(b-a+1))+a}
+function pick(arr){return arr[Math.floor(_rand()*arr.length)]}
 function baseScore(c,w){return c.pow*w.pow+c.agi*w.agi+c.sta*w.sta+c.tac*w.tac}
 function decayRate(s){return 0.02+(9-s)*0.007}
 
 function simulateRace(standings,race){
+  // Rules:
+  // - Each competitor is ordered by current position (1st, 2nd, 3rd...)
+  // - Working from the bottom of the field upward, a competitor whose
+  //   effective score exceeds the one directly above them makes a catch
+  // - Both the catcher and caught drop out of the race immediately
+  // - A competitor can only be involved in ONE bump per race (up OR down)
+  // - Endurance decay applies: still-racing competitors fade over 10 segments
+  //   so a large score gap = quick catch (safe early), small gap = slow catch (vulnerable)
+  // - Maximum one place change per competitor per race — guaranteed
+
   const w=race.w,SEGS=10;
   const ord=[...standings].sort((a,b)=>a.pos-b.pos);
+
+  // Track who is still racing this stage
   const active=new Set(ord.map(c=>c.name));
   const caught=new Set(),catcher=new Set();
+
+  // Endurance decay rate per competitor
   const decay=Object.fromEntries(ord.map(c=>[c.name,decayRate(c.sta)]));
+
+  // Effective score — starts at base, decays each segment for still-racing competitors
   const eff=Object.fromEntries(ord.map(c=>[c.name,baseScore(c,w)]));
+
   for(let s=0;s<SEGS;s++){
+    // Decay still-racing competitors only
     for(const c of ord) if(active.has(c.name)) eff[c.name]*=(1-decay[c.name]);
+
+    // Check each still-racing competitor against the one directly ahead
+    // Process from bottom of field upward — find ONE bump per segment pass
+    // then stop to avoid chain reactions within a single segment
+    let bumpedThisSegment=false;
     for(let i=ord.length-1;i>=1;i--){
-      const ch=ord[i];if(!active.has(ch.name))continue;
-      let ti=i-1;while(ti>=0&&!active.has(ord[ti].name))ti--;
-      if(ti<0)continue;
+      const ch=ord[i];
+      if(!active.has(ch.name)) continue; // already bumped out
+
+      // Find the next active competitor above ch
+      let ti=i-1;
+      while(ti>=0&&!active.has(ord[ti].name)) ti--;
+      if(ti<0) continue;
+
       const tg=ord[ti];
       if(eff[ch.name]>eff[tg.name]){
-        active.delete(ch.name);active.delete(tg.name);
-        catcher.add(ch.name);caught.add(tg.name);break;
+        // Bump happens — both exit the race
+        active.delete(ch.name);
+        active.delete(tg.name);
+        catcher.add(ch.name);  // moves up one place
+        caught.add(tg.name);   // moves down one place
+        bumpedThisSegment=true;
+        // Don't break — allow other non-adjacent pairs to bump in same segment
       }
     }
   }
-  return{standings:standings.map(c=>({...c,pos:c.pos+(catcher.has(c.name)?-1:0)+(caught.has(c.name)?1:0)}))};
+
+  // Apply position changes — strictly +1 or -1 only, never more
+  return{standings:standings.map(c=>({
+    ...c,
+    pos:c.pos+(catcher.has(c.name)?-1:0)+(caught.has(c.name)?1:0)
+  }))};
 }
 
 const NC=5,NR=4,MAX_ATT=4,NCOLS=NR+1;
@@ -264,9 +325,11 @@ function medalTier(c){return c===NC?'gold':c===NC-2?'silver':c>0?'bronze':'none'
 function medalEmoji(t){return{gold:'🥇',silver:'🥈',bronze:'🥉',none:'⚪'}[t]}
 
 function newGame(){
-  const names=[...NAME_POOL].sort(()=>Math.random()-0.5).slice(0,NC);
+  // Reinitialise the seeded RNG so the same day always produces the same game
+  initDailyRNG();
+  const names=[...NAME_POOL].sort(()=>_rand()-0.5).slice(0,NC);
   const comps=names.map((name,i)=>({name,pos:i,color:COLORS[i],pow:rnd(3,9),agi:rnd(3,9),sta:rnd(3,9),tac:rnd(3,9)}));
-  const races=[...RACE_TYPES].sort(()=>Math.random()-0.5).slice(0,NR);
+  const races=[...RACE_TYPES].sort(()=>_rand()-0.5).slice(0,NR);
   game={competitors:comps,races};
   history=[];
   let st=comps.map(c=>({...c}));
@@ -275,17 +338,67 @@ function newGame(){
     history.push({race,standings:r.standings.map(c=>({...c}))});
     st=r.standings;
   }
-  bumps=Array.from({length:NR},()=>new Set());
-  attempt=0;lockedRaces=[];attemptHistory=[];selComp=null;selRace=null;
+  // Try to restore today's saved state
+  const saved=loadDailyState();
+  if(saved){
+    bumps=saved.bumps.map(s=>new Set(s));
+    attempt=saved.attempt;
+    lockedRaces=saved.lockedRaces;
+    attemptHistory=saved.attemptHistory;
+    selComp=null;selRace=null;
+  } else {
+    bumps=Array.from({length:NR},()=>new Set());
+    attempt=0;lockedRaces=[];attemptHistory=[];selComp=null;selRace=null;
+  }
+
   renderTeamsPopup();
   renderHints();
   renderAttempts();
-  document.getElementById('submit-btn').textContent='submit prediction →';
+
+  const alreadySolved=lockedRaces.length===NR;
+  const alreadyFailed=attempt>=MAX_ATT&&!alreadySolved;
+
+  if(alreadySolved||alreadyFailed){
+    document.getElementById('submit-btn').textContent='see result →';
+  } else {
+    document.getElementById('submit-btn').textContent=attempt>0?'resubmit prediction →':'submit prediction →';
+  }
+
   document.getElementById('screen-main').classList.remove('hidden');
   document.getElementById('screen-final').classList.add('hidden');
   document.getElementById('reveal-overlay').classList.add('hidden');
   setInstruction('');
   requestAnimationFrame(()=>requestAnimationFrame(drawChart));
+
+  // If already finished, go straight to final screen
+  if(alreadySolved||alreadyFailed){
+    setTimeout(()=>showFinal(alreadySolved),200);
+  }
+}
+
+function dailyKey(){
+  const now=new Date();
+  return `rankle-${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}`;
+}
+
+function saveDailyState(){
+  try{
+    const state={
+      bumps:bumps.map(s=>[...s]),
+      attempt,
+      lockedRaces:[...lockedRaces],
+      attemptHistory:attemptHistory.map(a=>a.map(r=>[...r]))
+    };
+    localStorage.setItem(dailyKey(),JSON.stringify(state));
+  }catch(e){}
+}
+
+function loadDailyState(){
+  try{
+    const raw=localStorage.getItem(dailyKey());
+    if(!raw) return null;
+    return JSON.parse(raw);
+  }catch(e){return null;}
 }
 
 function renderAttempts(){
@@ -509,6 +622,7 @@ function submitPrediction(){
   }
   const solved=lockedRaces.length===NR,failed=attempt>=MAX_ATT&&!solved;
   selComp=null;selRace=null;
+  saveDailyState();
   renderAttempts();drawChart();
   showReveal(solved,failed,pred);
 }
@@ -551,7 +665,9 @@ function showReveal(solved,failed,pred){
 }
 
 function showFinal(solved){
-  const score=solved?`Ketch in ${attempt}`:`Not solved — ${attempt} attempt${attempt!==1?'s':''}`;
+  const score=solved?`Rankle League: solved in ${attempt} attempt${attempt!==1?'s':''}`:`Rankle League: not solved — ${attempt} attempt${attempt!==1?'s':''}`;
+  const now=new Date();
+  document.getElementById('final-date-line').textContent=now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   document.getElementById('final-score-line').textContent=score;
   const lines=attemptHistory.map((pred,ai)=>'Attempt '+(ai+1)+': '+game.races.map((_,ri)=>{
     const actual=[...history[ri].standings].sort((a,b)=>a.pos-b.pos).map(c=>c.name);
