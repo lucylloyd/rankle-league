@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Rankle League</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%;background:#fff;color:#111;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;-webkit-tap-highlight-color:transparent}
+.hidden{display:none!important}
+.screen{padding:12px;max-width:680px;margin:0 auto}
+.top-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.game-title{font-size:22px;font-weight:700;letter-spacing:-0.5px}
+.top-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.panel-btn{font-size:12px;padding:6px 12px;border:1px solid #bbb;border-radius:20px;background:#fff;cursor:pointer;color:#111;-webkit-appearance:none;appearance:none}
+.attempt-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.attempt-label{font-size:12px;color:#666}
+.adot{width:9px;height:9px;border-radius:50%;background:#ccc;display:inline-block}
+.adot.used{background:#999}
+.adot.active{background:#111}
+.instruction{font-size:13px;color:#666;margin-bottom:4px;line-height:1.5;min-height:0}
+.chart-wrap{width:100%;margin-bottom:8px;overflow:hidden}
+.chart-wrap svg{display:block;width:100%}
+.btn{display:block;width:100%;border:1px solid #aaa;border-radius:10px;padding:14px 20px;font-size:16px;cursor:pointer;color:#111;text-align:center;margin-top:10px;background:#fff;-webkit-appearance:none;appearance:none}
+.btn-primary{background:#111;color:#fff;border-color:#111}
+.divider{border:none;border-top:1px solid #eee;margin:1rem 0}
+
+/* overlays */
+.overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:1000;display:flex;align-items:flex-end;justify-content:center}
+.panel{background:#fff;border-radius:16px 16px 0 0;padding:16px;width:100%;max-width:600px;max-height:80vh;overflow-y:auto}
+.panel-title{font-size:17px;font-weight:600;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.close-btn{font-size:26px;line-height:1;background:none;border:none;color:#999;cursor:pointer;padding:0 4px}
+
+/* info popup */
+.info-section{margin-bottom:20px}
+.info-section:last-child{margin-bottom:0}
+.info-section-title{font-size:13px;font-weight:600;color:#999;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:10px}
+.info-para{font-size:14px;color:#444;line-height:1.7;margin-bottom:8px}
+.info-para:last-child{margin-bottom:0}
+
+/* teams popup */
+.popup-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.popup-card{background:#f5f5f5;border-radius:10px;padding:10px 12px}
+.popup-card-name{font-size:13px;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.popup-bar-row{display:flex;align-items:center;gap:6px;font-size:11px;color:#888;margin-bottom:3px}
+.popup-bar-row:last-child{margin-bottom:0}
+.popup-bar-label{width:50px;flex-shrink:0}
+.popup-bar-track{flex:1;height:4px;background:#ddd;border-radius:2px;overflow:hidden}
+.popup-bar-fill{height:4px;border-radius:2px}
+.popup-bar-num{min-width:16px;text-align:right}
+
+/* race hints popup */
+.hints-race-block{padding:12px 0;border-bottom:1px solid #f0f0f0}
+.hints-race-block:last-child{border-bottom:none}
+.hints-race-head{display:flex;gap:10px;align-items:baseline;margin-bottom:5px}
+.hints-race-num{font-size:12px;color:#ccc;width:18px;flex-shrink:0}
+.hints-race-label{font-size:15px;font-weight:600}
+.hints-race-desc{font-size:13px;color:#666;line-height:1.5;margin-bottom:6px;padding-left:28px}
+.hints-chips{padding-left:28px}
+.wchip{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;background:#f0f0f0;border:1px solid #e0e0e0;color:#666;margin:2px 2px 0 0}
+.wchip.high{background:#FEF3E2;color:#B45309;border-color:#F59E0B}
+
+/* reveal */
+.reveal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.55);z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px}
+.reveal-card{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:400px;max-height:85vh;overflow-y:auto}
+.reveal-title{font-size:18px;font-weight:600;margin-bottom:4px}
+.reveal-sub{font-size:13px;color:#666;margin-bottom:16px;line-height:1.5}
+.rev-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f0f0f0;gap:8px}
+.rev-row:last-of-type{border-bottom:none}
+.rev-label{font-size:13px;font-weight:600;flex:1}
+.rev-right{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.rev-hint{font-size:12px;color:#999}
+.rev-badge{font-size:11px;padding:3px 10px;border-radius:20px;white-space:nowrap}
+.rev-badge.locked{background:#FEF3E2;color:#B45309;border:1px solid #F59E0B}
+.rev-badge.incomplete{background:#f5f5f5;color:#888;border:1px solid #eee}
+.rev-badge.chain{background:#EEF2FF;color:#4338CA;border:1px solid #A5B4FC}
+.reveal-btn{display:block;width:100%;margin-top:16px;padding:14px;border-radius:10px;background:#111;color:#fff;border:none;font-size:15px;cursor:pointer;text-align:center}
+
+/* final */
+.score-big{font-size:26px;font-weight:700;margin-bottom:4px}
+.share-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.share-lbl{font-size:11px;color:#999;width:56px;flex-shrink:0}
+.medal{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.medal-gold{background:#F5C842;color:#78500A}
+.medal-silver{background:#C0C0C0;color:#3A3A3A}
+.medal-bronze{background:#CD7F32;color:#fff}
+.medal-none{background:#f0f0f0;border:1px solid #e0e0e0;color:#ccc}
+.answer-label{font-size:11px;font-weight:600;color:#999;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px}
+.attempts-label{font-size:11px;font-weight:600;color:#999;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;margin-top:12px}
+</style>
+</head>
+<body>
+
+<div class="screen" id="screen-main">
+  <div class="top-bar">
+    <span class="game-title">Rankle League</span>
+    <div class="top-btns">
+      <button class="panel-btn" onclick="openPanel('panel-info')">info</button>
+      <button class="panel-btn" onclick="openPanel('panel-teams')">teams</button>
+      <button class="panel-btn" onclick="openPanel('panel-hints')">race hints</button>
+    </div>
+  </div>
+  <div class="attempt-row">
+    <span class="attempt-label">attempt</span>
+    <div id="attempt-dots" style="display:flex;gap:5px"></div>
+    <span class="attempt-label" id="attempt-text">1 of 4</span>
+  </div>
+  <p class="instruction" id="instruction"></p>
+  <div class="chart-wrap" id="chart-wrap">
+    <svg id="bump-svg"></svg>
+  </div>
+  <button class="btn btn-primary" id="submit-btn" onclick="submitPrediction()">submit prediction →</button>
+</div>
+
+<!-- info popup -->
+<div class="overlay hidden" id="panel-info">
+  <div class="panel">
+    <div class="panel-title">how to play <button class="close-btn" onclick="closePanel('panel-info')">×</button></div>
+    <div class="info-section">
+      <div class="info-section-title">the race</div>
+      <p class="info-para">Five crews race across four stages. In each stage, a competitor can catch the one directly ahead — bumping them down and taking their place for the next stage.</p>
+      <p class="info-para">Competitors have four attributes — Power, Agility, Stamina and Tactics — which determine how well they perform in each race type. Check <em>race hints</em> to see which attributes matter most in each stage.</p>
+    </div>
+    <div class="info-section">
+      <div class="info-section-title">your prediction</div>
+      <p class="info-para">Tap a dot on the bump chart to select a crew. Then tap ▲ above their dot to predict they bump up, or ▼ below to predict they get bumped down. Tap × to remove a prediction.</p>
+      <p class="info-para">Races lock in consecutively from Race 1 — so Race 2 can only lock once Race 1 is correct. You have four attempts to predict all four races perfectly.</p>
+    </div>
+    <div class="info-section">
+      <div class="info-section-title">scoring</div>
+      <p class="info-para">After each submission you'll see how many positions you got right per race. The goal is to solve it in as few attempts as possible. The final screen reveals the correct bump chart so you can see where your prediction went wrong.</p>
+    </div>
+  </div>
+</div>
+
+<!-- teams popup -->
+<div class="overlay hidden" id="panel-teams">
+  <div class="panel">
+    <div class="panel-title">teams <button class="close-btn" onclick="closePanel('panel-teams')">×</button></div>
+    <div class="popup-grid" id="popup-teams-grid"></div>
+  </div>
+</div>
+
+<!-- race hints popup -->
+<div class="overlay hidden" id="panel-hints">
+  <div class="panel">
+    <div class="panel-title">race hints <button class="close-btn" onclick="closePanel('panel-hints')">×</button></div>
+    <div id="hints-list"></div>
+  </div>
+</div>
+
+<!-- reveal -->
+<div class="reveal-overlay hidden" id="reveal-overlay">
+  <div class="reveal-card">
+    <div class="reveal-title" id="rev-title"></div>
+    <div class="reveal-sub" id="rev-sub"></div>
+    <div id="rev-rows"></div>
+    <button class="reveal-btn" id="rev-btn">refine prediction →</button>
+  </div>
+</div>
+
+<!-- final screen -->
+<div class="screen hidden" id="screen-final">
+  <div class="game-title" style="margin-bottom:2px">Rankle League</div>
+  <div style="font-size:11px;color:#bbb;margin-bottom:2px" id="final-date-line"></div>
+  <div style="font-size:13px;color:#666;margin-bottom:12px" id="final-score-line"></div>
+  <div class="answer-label">the correct chart</div>
+  <div class="chart-wrap" id="answer-chart-wrap">
+    <svg id="answer-svg"></svg>
+  </div>
+  <div class="attempts-label">your attempts</div>
+  <div id="final-body"></div>
+  <button class="btn" style="margin-top:10px;padding:10px 20px;font-size:14px" id="copy-btn" onclick="copyShare()">copy result</button>
+  <div class="divider"></div>
+  <button class="btn btn-primary" onclick="newGame()">come back tomorrow for the next puzzle →</button>
+</div>
+
+<script>
+const NAME_POOL=[
+  "Magdal","Sidnor","Fitzel","Hombor","Downel","Trinint",
+  "Pembry","Brasen","Allerd","Cheron","Crowns",
+  "Aldwyn","Pembar","Grayne","Halber","Christs",
+  "Emlyn","Drexel","Garron","Hawke","Loxley","Merrick",
+];
+const COLORS=["#6F8F7B","#6E1F2A","#C8A24A","#0B1F3A","#D97B66"];
+const RACE_TYPES=[
+ {label:"To First Post",  desc:"Explosive short-course blast — power and starting agility separate the field early.",         w:{pow:0.40,agi:0.40,sta:0.10,tac:0.10}},
+  {label:"The Long Reach", desc:"A long grinding test — those without stamina will fade in the final stretch.",       w:{pow:0.20,agi:0.10,sta:0.60,tac:0.10}},
+  {label:"Running the Gut",  desc:"A long, twisty course — crew responsiveness and tactics are everything here.",                   w:{pow:0.10,agi:0.20,sta:0.30,tac:0.40}},
+  {label:"Bad Weather Row",   desc:"Harsh, unforgiving conditions — power and stamina hold position.",                      w:{pow:0.45,agi:0.05,sta:0.40,tac:0.10}},
+  {label:"Overbump Quest",   desc:"Many options, choice is key — tactics and stamina decide it.",                       w:{pow:0.10,agi:0.10,sta:0.30,tac:0.50}},
+  {label:"Foggy Fight",  desc:"Low visibility and high pressure — responsiveness and night navigation come to the fore.",  w:{pow:0.10,agi:0.20,sta:0.20,tac:0.50}},
+  {label:"Headwind",     desc:"Punishing conditions — power and stamina are the great levellers.",                   w:{pow:0.40,agi:0.10,sta:0.45,tac:0.05}},
+  {label:"Battle through Grassy",    desc:"Adversion, quick manouvres — tactics and agility reward the smart steerer.",w:{pow:0.10,agi:0.35,sta:0.15,tac:0.40}}
+];
+const STAT_KEYS=['pow','agi','sta','tac'];
+const STAT_LABELS={pow:'Power',agi:'Agility',sta:'Stamina',tac:'Tactics'};
+const STAT_ICONS={
+  pow:'<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="0.5" y="4.5" width="2" height="3" rx="1" fill="currentColor"/><rect x="9.5" y="4.5" width="2" height="3" rx="1" fill="currentColor"/><rect x="2.5" y="5" width="7" height="2" rx="1" fill="currentColor"/><rect x="4" y="3" width="4" height="1.5" rx="0.5" fill="currentColor"/><rect x="4" y="7.5" width="4" height="1.5" rx="0.5" fill="currentColor"/></svg>',
+  agi:'<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1L7.2 4.5H11L8.1 6.8L9.3 10.5L6 8.2L2.7 10.5L3.9 6.8L1 4.5H4.8L6 1Z" fill="currentColor"/></svg>',
+  sta:'<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1.5C6 1.5 9.5 5 9.5 7.2C9.5 9.1 7.93 10.5 6 10.5C4.07 10.5 2.5 9.1 2.5 7.2C2.5 5 6 1.5Z" fill="currentColor" opacity="0.25"/><path d="M6 4C6 4 8.2 6.2 8.2 7.5C8.2 8.6 7.2 9.3 6 9.3C4.8 9.3 3.8 8.6 3.8 7.5C3.8 6.2 6 4Z" fill="currentColor"/></svg>',
+  tac:'<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1" fill="none"/><circle cx="6" cy="6" r="3" stroke="currentColor" stroke-width="1" fill="none"/><circle cx="6" cy="6" r="1.5" fill="currentColor"/></svg>'
+};
+
+// ── DAILY SEED ───────────────────────────────────────────────
+// Seed based on today's date so everyone gets the same puzzle
+// and refresh doesn't change it
+function getDailySeed(){
+  const now=new Date();
+  const y=now.getFullYear(),m=now.getMonth()+1,d=now.getDate();
+  return y*10000+m*100+d;
+}
+
+// Mulberry32 — fast seedable PRNG
+function makePRNG(seed){
+  let s=seed>>>0;
+  return function(){
+    s+=0x6D2B79F5;
+    let t=Math.imul(s^s>>>15,1|s);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return ((t^t>>>14)>>>0)/4294967296;
+  };
+}
+
+let _rand; // seeded random function — set once per day
+
+function initDailyRNG(){
+  _rand=makePRNG(getDailySeed());
+}
+
+function rnd(a,b){return Math.floor(_rand()*(b-a+1))+a}
+function pick(arr){return arr[Math.floor(_rand()*arr.length)]}
+function baseScore(c,w){return c.pow*w.pow+c.agi*w.agi+c.sta*w.sta+c.tac*w.tac}
+function decayRate(s){return 0.02+(9-s)*0.007}
+
+function simulateRace(standings,race){
+  // Rules:
+  // - Each competitor is ordered by current position (1st, 2nd, 3rd...)
+  // - Working from the bottom of the field upward, a competitor whose
+  //   effective score exceeds the one directly above them makes a catch
+  // - Both the catcher and caught drop out of the race immediately
+  // - A competitor can only be involved in ONE bump per race (up OR down)
+  // - Endurance decay applies: still-racing competitors fade over 10 segments
+  //   so a large score gap = quick catch (safe early), small gap = slow catch (vulnerable)
+  // - Maximum one place change per competitor per race — guaranteed
+
+  const w=race.w,SEGS=10;
+  const ord=[...standings].sort((a,b)=>a.pos-b.pos);
+
+  // Track who is still racing this stage
+  const active=new Set(ord.map(c=>c.name));
+  const caught=new Set(),catcher=new Set();
+
+  // Endurance decay rate per competitor
+  const decay=Object.fromEntries(ord.map(c=>[c.name,decayRate(c.sta)]));
+
+  // Effective score — starts at base, decays each segment for still-racing competitors
+  const eff=Object.fromEntries(ord.map(c=>[c.name,baseScore(c,w)]));
+
+  for(let s=0;s<SEGS;s++){
+    // Decay still-racing competitors only
+    for(const c of ord) if(active.has(c.name)) eff[c.name]*=(1-decay[c.name]);
+
+    // Check each still-racing competitor against the one directly ahead
+    // Process from bottom of field upward — find ONE bump per segment pass
+    // then stop to avoid chain reactions within a single segment
+    let bumpedThisSegment=false;
+    for(let i=ord.length-1;i>=1;i--){
+      const ch=ord[i];
+      if(!active.has(ch.name)) continue; // already bumped out
+
+      // Find the next active competitor above ch
+      let ti=i-1;
+      while(ti>=0&&!active.has(ord[ti].name)) ti--;
+      if(ti<0) continue;
+
+      const tg=ord[ti];
+      if(eff[ch.name]>eff[tg.name]){
+        // Bump happens — both exit the race
+        active.delete(ch.name);
+        active.delete(tg.name);
+        catcher.add(ch.name);  // moves up one place
+        caught.add(tg.name);   // moves down one place
+        bumpedThisSegment=true;
+        // Don't break — allow other non-adjacent pairs to bump in same segment
+      }
+    }
+  }
+
+  // Apply position changes — strictly +1 or -1 only, never more
+  return{standings:standings.map(c=>({
+    ...c,
+    pos:c.pos+(catcher.has(c.name)?-1:0)+(caught.has(c.name)?1:0)
+  }))};
+}
+
+const NC=5,NR=4,MAX_ATT=4,NCOLS=NR+1;
+let game,history,attempt,lockedRaces,attemptHistory,bumps;
+let selComp=null,selRace=null;
+
+function orderAtCol(ci){
+  const pos=[...game.competitors.map(c=>c.name)];
+  for(let r=0;r<ci;r++)applyBumps(pos,bumps[r]);
+  return pos;
+}
+function applyBumps(pos,bumpSet){
+  const inv=new Set(),pairs=[];
+  for(let i=1;i<pos.length;i++){
+    const n=pos[i];
+    if(bumpSet.has(n)&&!inv.has(n)&&!inv.has(pos[i-1])){
+      pairs.push(i);inv.add(n);inv.add(pos[i-1]);
+    }
+  }
+  for(const i of pairs){const a=pos[i-1];pos[i-1]=pos[i];pos[i]=a;}
+}
+function computeRows(){
+  const names=game.competitors.map(c=>c.name);
+  const res=Object.fromEntries(names.map(n=>[n,[]]));
+  for(let ci=0;ci<=NR;ci++){
+    orderAtCol(ci).forEach((n,row)=>res[n].push(row));
+  }
+  return res;
+}
+function medalTier(c){return c===NC?'gold':c===NC-2?'silver':c>0?'bronze':'none'}
+function medalEmoji(t){return{gold:'🥇',silver:'🥈',bronze:'🥉',none:'⚪'}[t]}
+
+function newGame(){
+  // Reinitialise the seeded RNG so the same day always produces the same game
+  initDailyRNG();
+  const names=[...NAME_POOL].sort(()=>_rand()-0.5).slice(0,NC);
+  const comps=names.map((name,i)=>({name,pos:i,color:COLORS[i],pow:rnd(3,9),agi:rnd(3,9),sta:rnd(3,9),tac:rnd(3,9)}));
+  const races=[...RACE_TYPES].sort(()=>_rand()-0.5).slice(0,NR);
+  game={competitors:comps,races};
+  history=[];
+  let st=comps.map(c=>({...c}));
+  for(const race of races){
+    const r=simulateRace(st,race);
+    history.push({race,standings:r.standings.map(c=>({...c}))});
+    st=r.standings;
+  }
+  // Try to restore today's saved state
+  const saved=loadDailyState();
+  if(saved){
+    bumps=saved.bumps.map(s=>new Set(s));
+    attempt=saved.attempt;
+    lockedRaces=saved.lockedRaces;
+    attemptHistory=saved.attemptHistory;
+    selComp=null;selRace=null;
+  } else {
+    bumps=Array.from({length:NR},()=>new Set());
+    attempt=0;lockedRaces=[];attemptHistory=[];selComp=null;selRace=null;
+  }
+
+  renderTeamsPopup();
+  renderHints();
+  renderAttempts();
+
+  const alreadySolved=lockedRaces.length===NR;
+  const alreadyFailed=attempt>=MAX_ATT&&!alreadySolved;
+
+  if(alreadySolved||alreadyFailed){
+    document.getElementById('submit-btn').textContent='see result →';
+  } else {
+    document.getElementById('submit-btn').textContent=attempt>0?'resubmit prediction →':'submit prediction →';
+  }
+
+  document.getElementById('screen-main').classList.remove('hidden');
+  document.getElementById('screen-final').classList.add('hidden');
+  document.getElementById('reveal-overlay').classList.add('hidden');
+  setInstruction('');
+  requestAnimationFrame(()=>requestAnimationFrame(drawChart));
+
+  // If already finished, go straight to final screen
+  if(alreadySolved||alreadyFailed){
+    setTimeout(()=>showFinal(alreadySolved),200);
+  }
+}
+
+function dailyKey(){
+  const now=new Date();
+  return `rankle-${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}`;
+}
+
+function saveDailyState(){
+  try{
+    const state={
+      bumps:bumps.map(s=>[...s]),
+      attempt,
+      lockedRaces:[...lockedRaces],
+      attemptHistory:attemptHistory.map(a=>a.map(r=>[...r]))
+    };
+    localStorage.setItem(dailyKey(),JSON.stringify(state));
+  }catch(e){}
+}
+
+function loadDailyState(){
+  try{
+    const raw=localStorage.getItem(dailyKey());
+    if(!raw) return null;
+    return JSON.parse(raw);
+  }catch(e){return null;}
+}
+
+function renderAttempts(){
+  document.getElementById('attempt-dots').innerHTML=
+    Array.from({length:MAX_ATT},(_,i)=>`<div class="adot ${i<attempt?'used':i===attempt?'active':''}"></div>`).join('');
+  document.getElementById('attempt-text').textContent=`${attempt+1} of ${MAX_ATT}`;
+}
+
+function renderTeamsPopup(){
+  document.getElementById('popup-teams-grid').innerHTML=game.competitors.map(c=>`
+    <div class="popup-card">
+      <div class="popup-card-name"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c.color};margin-right:4px"></span><span style="color:${c.color}">${c.name}</span></div>
+      ${STAT_KEYS.map(k=>`<div class="popup-bar-row">
+        <span class="popup-bar-label">${STAT_LABELS[k]}</span>
+        <div class="popup-bar-track"><div class="popup-bar-fill" style="width:${c[k]/9*100}%;background:${c.color};opacity:0.8"></div></div>
+        <span class="popup-bar-num">${c[k]}</span>
+      </div>`).join('')}
+    </div>`).join('');
+}
+
+function renderHints(){
+  document.getElementById('hints-list').innerHTML=game.races.map((r,i)=>{
+    const chips=Object.entries(r.w).sort((a,b)=>b[1]-a[1]).map(([k,v])=>
+      `<span class="wchip ${v>=0.35?'high':''}">${STAT_LABELS[k]} ${Math.round(v*100)}%</span>`).join('');
+    return`<div class="hints-race-block">
+      <div class="hints-race-head"><span class="hints-race-num">${i+1}</span><span class="hints-race-label">${r.label}</span></div>
+      <div class="hints-race-desc">${r.desc}</div>
+      <div class="hints-chips">${chips}</div>
+    </div>`;
+  }).join('');
+}
+
+function setInstruction(t){document.getElementById('instruction').textContent=t}
+
+// ── CHART ─────────────────────────────────────────────────────
+const CH=360,PADT=22,PADB=100,DOT_R=10;
+function getChartW(wrapId){
+  const wrap=document.getElementById(wrapId||'chart-wrap');
+  return wrap?wrap.getBoundingClientRect().width||window.innerWidth-24:window.innerWidth-24;
+}
+function getPADL(){return window.innerWidth<520?52:62}
+function getPADR(){return 16}
+function colX(ci,W,PADL,PADR){return PADL+ci*((W-PADL-PADR)/(NCOLS-1))}
+function rowY(row){return PADT+row*((CH-PADT-PADB)/(NC-1))}
+function se(tag,attrs){
+  const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const[k,v]of Object.entries(attrs))e.setAttribute(k,String(v));
+  return e;
+}
+
+function buildChart(svgEl,rows,locked,interactive,wrapId){
+  const W=getChartW(wrapId);
+  const PADL=getPADL(),PADR=getPADR();
+  svgEl.setAttribute('viewBox',`0 0 ${W} ${CH}`);
+  svgEl.setAttribute('width',String(W));
+  svgEl.setAttribute('height',String(CH));
+  svgEl.style.display='block';
+  while(svgEl.firstChild)svgEl.removeChild(svgEl.firstChild);
+  const cx=ci=>colX(ci,W,PADL,PADR);
+  const colorOf=Object.fromEntries(game.competitors.map(c=>[c.name,c.color]));
+
+  // grid
+  for(let r=0;r<NC;r++){
+    svgEl.appendChild(se('line',{x1:PADL,y1:rowY(r),x2:W-PADR,y2:rowY(r),stroke:'#ebebeb','stroke-width':0.5}));
+  }
+  // column labels
+  for(let ci=0;ci<NCOLS;ci++){
+    const isFinal=ci===NR,lock=!isFinal&&locked&&locked.includes(ci);
+    const x=cx(ci);
+    if(isFinal){
+      const g=se('g',{transform:`translate(${x},${CH-PADB+22}) rotate(-45)`});
+      const t=se('text',{'text-anchor':'end','dominant-baseline':'middle','font-size':9,fill:'#111','font-weight':600});
+      t.textContent='Final Position';g.appendChild(t);svgEl.appendChild(g);
+    } else {
+      if(lock){
+        const rn=se('text',{x,y:12,'text-anchor':'middle','font-size':9,fill:'#B45309','font-weight':600});
+        rn.textContent=`▲`;svgEl.appendChild(rn);
+      }
+      const g=se('g',{transform:`translate(${x},${CH-PADB+22}) rotate(-45)`});
+      const t=se('text',{'text-anchor':'end','dominant-baseline':'middle','font-size':9,
+        fill:lock?'#B45309':'#888','font-weight':lock?600:400});
+      t.textContent=game.races[ci].label;g.appendChild(t);svgEl.appendChild(g);
+    }
+  }
+
+  // competitor lines + dots
+  game.competitors.forEach(comp=>{
+    const {name,color}=comp;
+    const isSel=interactive&&selComp===name;
+    const ra=rows[name];
+    let d=`M${cx(0)},${rowY(ra[0])}`;
+    for(let ci=1;ci<NCOLS;ci++)d+=` L${cx(ci)},${rowY(ra[ci])}`;
+    svgEl.appendChild(se('path',{d,fill:'none',stroke:color,'stroke-width':isSel?3.5:2.5,
+      'stroke-linecap':'round','stroke-linejoin':'round',opacity:isSel?1:0.85}));
+    // left label
+    const lt=se('text',{x:PADL-DOT_R-5,y:rowY(ra[0]),'text-anchor':'end','dominant-baseline':'middle',
+      'font-size':11,'font-weight':600,fill:color});
+    lt.textContent=name;svgEl.appendChild(lt);
+    // dots
+    for(let ci=0;ci<NCOLS;ci++){
+      const isFinal=ci===NR;
+      const lock=!isFinal&&locked&&locked.includes(ci);
+      const here=interactive&&isSel&&selRace===ci&&!isFinal;
+      const x=cx(ci),y=rowY(ra[ci]),r=here?DOT_R+3:DOT_R;
+      const dot=se('circle',{cx:x,cy:y,r,
+        fill:(lock||here||!interactive)?color:(isFinal?'#f0f0f0':'#fff'),
+        stroke:color,'stroke-width':isFinal?1:2,
+        opacity:lock?0.5:isFinal?0.4:1,
+        cursor:(interactive&&!lock&&!isFinal)?'pointer':'default'});
+      if(interactive&&!lock&&!isFinal){
+        dot.addEventListener('click',e=>{e.stopPropagation();onDotClick(name,ci)});
+        dot.addEventListener('touchend',e=>{e.preventDefault();e.stopPropagation();onDotClick(name,ci)},{passive:false});
+      }
+      svgEl.appendChild(dot);
+      if(!isFinal){
+        const nt=se('text',{x,y,'text-anchor':'middle','dominant-baseline':'middle','font-size':9,'font-weight':600,
+          fill:(lock||here||!interactive)?'#fff':color,'pointer-events':'none'});
+        nt.textContent=ra[ci]+1;svgEl.appendChild(nt);
+      }
+    }
+  });
+
+  if(!interactive) return;
+
+  // × for active bumps
+  for(let ri=0;ri<NR;ri++){
+    if(locked&&locked.includes(ri))continue;
+    const pos=orderAtCol(ri);
+    for(const bumper of bumps[ri]){
+      const row=pos.indexOf(bumper);if(row<1)continue;
+      const x=cx(ri),my=(rowY(row)+rowY(row-1))/2,color=colorOf[bumper];
+      const bg=se('circle',{cx:x,cy:my,r:10,fill:color,stroke:'#fff','stroke-width':2,cursor:'pointer'});
+      const xt=se('text',{x,y:my,'text-anchor':'middle','dominant-baseline':'middle','font-size':12,'font-weight':700,
+        fill:'#fff','pointer-events':'none'});
+      xt.textContent='×';
+      bg.addEventListener('click',e=>{e.stopPropagation();removeBump(ri,bumper)});
+      bg.addEventListener('touchend',e=>{e.preventDefault();e.stopPropagation();removeBump(ri,bumper)},{passive:false});
+      svgEl.appendChild(bg);svgEl.appendChild(xt);
+    }
+  }
+
+  // ▲ ▼ targets
+  if(selComp&&selRace!==null&&!(locked&&locked.includes(selRace))){
+    const row=rows[selComp][selRace];
+    const x=cx(selRace),pos=orderAtCol(selRace);
+    if(row>0&&!bumps[selRace].has(selComp)){
+      const ty=rowY(row-1);
+      svgEl.appendChild(se('circle',{cx:x,cy:ty,r:DOT_R+5,fill:'rgba(255,255,255,0.01)',
+        stroke:'rgba(0,0,0,0.2)','stroke-width':1.5,'stroke-dasharray':'4,3','pointer-events':'none'}));
+      const hit=se('circle',{cx:x,cy:ty,r:15,fill:'rgba(0,0,0,0)',cursor:'pointer'});
+      hit.addEventListener('click',e=>{e.stopPropagation();addBump(selRace,selComp)});
+      hit.addEventListener('touchend',e=>{e.preventDefault();e.stopPropagation();addBump(selRace,selComp)},{passive:false});
+      svgEl.appendChild(hit);
+    }
+    if(row<NC-1){
+      const below=pos[row+1];
+      if(below&&!bumps[selRace].has(below)){
+        const ty=rowY(row+1);
+        svgEl.appendChild(se('circle',{cx:x,cy:ty,r:DOT_R+5,fill:'rgba(255,255,255,0.01)',
+          stroke:'rgba(0,0,0,0.2)','stroke-width':1.5,'stroke-dasharray':'4,3','pointer-events':'none'}));
+        const hit=se('circle',{cx:x,cy:ty,r:15,fill:'rgba(0,0,0,0)',cursor:'pointer'});
+        hit.addEventListener('click',e=>{e.stopPropagation();addBump(selRace,below)});
+        hit.addEventListener('touchend',e=>{e.preventDefault();e.stopPropagation();addBump(selRace,below)},{passive:false});
+        svgEl.appendChild(hit);
+      }
+    }
+  }
+}
+
+function drawChart(){
+  buildChart(document.getElementById('bump-svg'),computeRows(),lockedRaces,true,'chart-wrap');
+}
+
+function drawAnswerChart(){
+  // build actual rows from history
+  const actualRows={};
+  game.competitors.forEach((c,i)=>{actualRows[c.name]=[i]});
+  for(let ri=0;ri<NR;ri++){
+    [...history[ri].standings].sort((a,b)=>a.pos-b.pos).forEach((c,row)=>actualRows[c.name].push(row));
+  }
+  buildChart(document.getElementById('answer-svg'),actualRows,[],false,'answer-chart-wrap');
+}
+
+function onDotClick(name,race){
+  if(lockedRaces.includes(race))return;
+  if(selComp===name&&selRace===race){selComp=null;selRace=null;}
+  else{selComp=name;selRace=race;}
+  setInstruction(selComp?`${selComp} selected — tap a dashed circle to bump, or × to remove.`:'')
+  drawChart();
+}
+function addBump(race,bumper){
+  const pos=orderAtCol(race);
+  const row=pos.indexOf(bumper);if(row<1)return;
+  const above=pos[row-1];
+  const inv=new Set();
+  for(const b of bumps[race]){const br=pos.indexOf(b);if(br>0){inv.add(b);inv.add(pos[br-1]);}}
+  if(!inv.has(bumper)&&!inv.has(above)){
+    bumps[race].add(bumper);
+  } else {
+    setInstruction("Can't add — one of those competitors is already in a bump this race.");
+    setTimeout(()=>setInstruction(''),2000);
+  }
+  selComp=null;selRace=null;drawChart();
+}
+function removeBump(race,bumper){
+  bumps[race].delete(bumper);selComp=null;selRace=null;
+  setInstruction('');
+  drawChart();
+}
+
+function submitPrediction(){
+  const pred=Array.from({length:NR},(_,ri)=>orderAtCol(ri+1));
+  attemptHistory.push(pred.map(c=>[...c]));
+  attempt++;
+  for(let ri=0;ri<NR;ri++){
+    if(lockedRaces.includes(ri))continue;
+    if(ri>0&&!lockedRaces.includes(ri-1))break;
+    const actual=[...history[ri].standings].sort((a,b)=>a.pos-b.pos).map(c=>c.name);
+    if(pred[ri].every((n,i)=>actual[i]===n))lockedRaces.push(ri);
+    else break;
+  }
+  const solved=lockedRaces.length===NR,failed=attempt>=MAX_ATT&&!solved;
+  selComp=null;selRace=null;
+  saveDailyState();
+  renderAttempts();drawChart();
+  showReveal(solved,failed,pred);
+}
+
+function showReveal(solved,failed,pred){
+  document.getElementById('rev-title').textContent=`Attempt ${attempt} result`;
+  const lk=lockedRaces.length;
+  document.getElementById('rev-sub').textContent=
+    solved?'All races correct — well done!'
+    :failed?`Game over. ${lk} of ${NR} races correct.`
+    :`${lk} of ${NR} race${lk!==1?'s':''} locked.${lk>0?' Keep going!':' Try again.'}`;
+  const firstUnlocked=Array.from({length:NR},(_,i)=>i).find(ri=>!lockedRaces.includes(ri));
+  document.getElementById('rev-rows').innerHTML=game.races.map((_,ri)=>{
+    const locked=lockedRaces.includes(ri);
+    const actual=[...history[ri].standings].sort((a,b)=>a.pos-b.pos).map(c=>c.name);
+    const correct=pred[ri].filter((n,i)=>actual[i]===n).length;
+    const chainBlocked=!locked&&ri>0&&!lockedRaces.includes(ri-1)&&firstUnlocked!==undefined&&ri>firstUnlocked;
+    let badgeClass,badgeText;
+    if(locked){badgeClass='locked';badgeText='locked ▲';}
+    else if(chainBlocked){badgeClass='chain';badgeText='race 1 first';}
+    else{badgeClass='incomplete';badgeText='incomplete';}
+    return`<div class="rev-row">
+      <span class="rev-label">Race ${ri+1} — ${game.races[ri].label}</span>
+      <div class="rev-right">
+        ${!locked?`<span class="rev-hint">${correct}/${NC}</span>`:''}
+        <span class="rev-badge ${badgeClass}">${badgeText}</span>
+      </div>
+    </div>`;
+  }).join('');
+  const btn=document.getElementById('rev-btn');
+  if(solved||failed){
+    btn.textContent='see final result →';
+    btn.onclick=()=>{document.getElementById('reveal-overlay').classList.add('hidden');showFinal(solved)};
+  } else {
+    btn.textContent='refine prediction →';
+    btn.onclick=()=>{document.getElementById('reveal-overlay').classList.add('hidden')};
+    document.getElementById('submit-btn').textContent='resubmit prediction →';
+  }
+  document.getElementById('reveal-overlay').classList.remove('hidden');
+}
+
+function showFinal(solved){
+  const score=solved?`Rankle League: solved in ${attempt} attempt${attempt!==1?'s':''}`:`Rankle League: not solved — ${attempt} attempt${attempt!==1?'s':''}`;
+  const now=new Date();
+  document.getElementById('final-date-line').textContent=now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  document.getElementById('final-score-line').textContent=score;
+  const lines=attemptHistory.map((pred,ai)=>'Attempt '+(ai+1)+': '+game.races.map((_,ri)=>{
+    const actual=[...history[ri].standings].sort((a,b)=>a.pos-b.pos).map(c=>c.name);
+    return medalEmoji(medalTier(pred[ri].filter((n,i)=>actual[i]===n).length));
+  }).join('')).join('\n');
+  window._shareText=`${score}\n${lines}`;
+  // one medal per attempt — medal reflects how many races were correct that attempt
+  // gold=4 races, silver=3, bronze=2, none=0-1
+  const attemptMedals=attemptHistory.map((pred,ai)=>{
+    const racesCorrect=game.races.filter((_,ri)=>{
+      const actual=[...history[ri].standings].sort((a,b)=>a.pos-b.pos).map(c=>c.name);
+      return pred[ri].every((n,i)=>actual[i]===n);
+    }).length;
+    const tier=racesCorrect===NR?'gold':racesCorrect===NR-1?'silver':racesCorrect===NR-2?'bronze':'none';
+    return`<div style="display:flex;flex-direction:column;align-items:center;gap:3px">
+      <div class="medal medal-${tier}" title="${racesCorrect}/${NR} races correct">●</div>
+      <span style="font-size:9px;color:#999">${ai+1}</span>
+    </div>`;
+  }).join('');
+  document.getElementById('final-body').innerHTML=`
+    <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">${attemptMedals}</div>
+    <div style="margin-top:8px;font-size:11px;color:#bbb">gold=4 races · silver=3 · bronze=2 · grey=fewer</div>`;
+  document.getElementById('screen-main').classList.add('hidden');
+  document.getElementById('screen-final').classList.remove('hidden');
+  requestAnimationFrame(()=>requestAnimationFrame(drawAnswerChart));
+}
+
+function copyShare(){
+  navigator.clipboard.writeText(window._shareText||'').then(()=>{
+    const b=document.getElementById('copy-btn');
+    if(b){b.textContent='copied!';setTimeout(()=>b.textContent='copy result',2000)}
+  }).catch(()=>{});
+}
+
+function openPanel(id){document.getElementById(id).classList.remove('hidden')}
+function closePanel(id){document.getElementById(id).classList.add('hidden')}
+let resizeTimer;
+window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(drawChart,120)});
+window.addEventListener('load',newGame);
+</script>
+</body>
+</html>
